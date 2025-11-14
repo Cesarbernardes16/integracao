@@ -44,8 +44,14 @@ function App() {
         {!isAuthenticated ? (
           <LoginForm key="login" onLogin={handleLogin} />
         ) : (
-          // Passa o nível de acesso para o Dashboard
-          <Dashboard key="dashboard" onLogout={handleLogout} userRole={userRole} />
+          // CORREÇÃO APLICADA AQUI:
+          // Passando a prop `handleLogout` (como esperado pelo Dashboard)
+          // Passando a prop `session` contendo o userRole (como esperado pelo Dashboard)
+          <Dashboard
+            key="dashboard"
+            handleLogout={handleLogout}
+            session={{ user_role: userRole }}
+          />
         )}
       </AnimatePresence>
     </>

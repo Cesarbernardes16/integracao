@@ -14,9 +14,10 @@ Deno.serve(async (req) => {
       throw new Error("Dados de treinamento inválidos ou ausentes.");
     }
     
-    // --- CORREÇÃO 2: Use os nomes corretos das variáveis de ambiente ---
-    const supabaseUrl = Deno.env.get('https://nbaoripzckjnqwpsnxnz.supabase.co') ?? '';
-    const serviceRoleKey = Deno.env.get('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5iYW9yaXB6Y2tqbnF3cHNueG56Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MjMxNzc4NSwiZXhwIjoyMDU3ODkzNzg1fQ.fEw0YukWwXTv4wCNBwNFLsUarVYMOMW9wYmXWLNiOnQ') ?? '';
+    // --- CORREÇÃO APLICADA AQUI ---
+    // Use os NOMES das variáveis de ambiente, não os valores
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
     // Inicializa o cliente de administração do Supabase
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
@@ -29,11 +30,12 @@ Deno.serve(async (req) => {
     const { error: deleteError } = await supabaseAdmin
       .from('trainings')
       .delete()
-      .neq('id', 0);
+      .neq('id', 0); // Remove todos onde o ID não é 0 (basicamente todos)
 
     if (deleteError) throw deleteError;
 
     // 2. Insere os novos registros recebidos do CSV
+    // Certifique-se de que a `TrainingsTab.jsx` está enviando o campo `duracao`
     const { error: insertError } = await supabaseAdmin
       .from('trainings')
       .insert(trainings);

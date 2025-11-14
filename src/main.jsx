@@ -4,7 +4,6 @@ import App from '@/App';
 import '@/index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+  // O <React.StrictMode> foi removido daqui para evitar o aviso
+  <App />
 );

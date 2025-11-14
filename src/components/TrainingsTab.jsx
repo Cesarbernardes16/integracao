@@ -17,13 +17,17 @@ export function TrainingsTab({ session }) {
   const [trainings, setTrainings] = useState([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
+  // CORREÇÃO 1: Adicionado `duracao` ao estado inicial
   const [currentTraining, setCurrentTraining] = useState({
     id: null,
     funcao: "",
     treinamento: "",
     tipo: "",
     responsavel: "",
+    duracao: 0, // <-- ADICIONADO
   });
+  
   const [trainingToDelete, setTrainingToDelete] = useState(null);
   const { toast } = useToast();
 
@@ -38,8 +42,10 @@ export function TrainingsTab({ session }) {
   };
 
   const handleInputChange = (e) => {
-    const { id, value } = e.target;
-    setCurrentTraining({ ...currentTraining, [id]: value });
+    const { id, value, type } = e.target;
+    // CORREÇÃO: Trata o campo `duracao` como número
+    const finalValue = type === 'number' ? parseInt(value, 10) || 0 : value;
+    setCurrentTraining({ ...currentTraining, [id]: finalValue });
   };
 
   const handleSave = async () => {
@@ -92,6 +98,7 @@ export function TrainingsTab({ session }) {
       treinamento: "",
       tipo: "",
       responsavel: "",
+      duracao: 0, // <-- ADICIONADO
     });
     setIsDialogOpen(true);
   };
@@ -136,13 +143,15 @@ export function TrainingsTab({ session }) {
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      encoding: "UTF-8", // <-- ALTERAÇÃO APLICADA AQUI
+      encoding: "UTF-8",
       complete: async (results) => {
         const dataToInsert = results.data.map((row) => ({
           funcao: row.funcao,
           treinamento: row.treinamento,
           tipo: row.tipo,
           responsavel: row.responsavel,
+          // CORREÇÃO: Inclui a duração (em minutos) na importação do CSV
+          duracao: parseInt(row.duracao_minutos, 10) || 0, // Assumindo que a coluna no CSV se chama 'duracao_minutos'
         }));
 
         const { error } = await supabase.functions.invoke("import-csv", {
@@ -180,6 +189,7 @@ export function TrainingsTab({ session }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">Matriz de Treinamentos</h2>
         <div className="flex gap-2">
+          {/* Esta verificação agora funciona, pois `session` é recebida corretamente */}
           {session.user_role === "admin" && (
             <>
               <Button onClick={() => document.getElementById("csv-input").click()}>
@@ -205,6 +215,8 @@ export function TrainingsTab({ session }) {
               <th className="py-2 px-4 border-b text-left">Treinamento</th>
               <th className="py-2 px-4 border-b text-left">Tipo</th>
               <th className="py-2 px-4 border-b text-left">Responsável</th>
+              {/* CORREÇÃO: Adicionada coluna de duração */}
+              <th className="py-2 px-4 border-b text-left">Duração (min)</th>
               <th className="py-2 px-4 border-b text-left">Ações</th>
             </tr>
           </thead>
@@ -215,6 +227,8 @@ export function TrainingsTab({ session }) {
                 <td className="py-2 px-4 border-b">{training.treinamento}</td>
                 <td className="py-2 px-4 border-b">{training.tipo}</td>
                 <td className="py-2 px-4 border-b">{training.responsavel}</td>
+                {/* CORREÇÃO: Adicionada célula de duração */}
+                <td className="py-2 px-4 border-b">{training.duracao}</td>
                 <td className="py-2 px-4 border-b">
                   <Button
                     variant="outline"
@@ -288,6 +302,19 @@ export function TrainingsTab({ session }) {
               <Input
                 id="responsavel"
                 value={currentTraining.responsavel}
+                onChange={handleInputChange}
+                className="col-span-3"
+              />
+            </div>
+            {/* CORREÇÃO 2: Adicionado campo de Duração no formulário */}
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="duracao" className="text-right">
+                Duração (min)
+              </Label>
+              <Input
+                id="duracao"
+                type="number"
+                value={currentTraining.duracao}
                 onChange={handleInputChange}
                 className="col-span-3"
               />

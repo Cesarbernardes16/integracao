@@ -6,9 +6,9 @@ import ScheduleTab from './ScheduleTab';
 import { TrainingsTab } from './TrainingsTab';
 import { LogOut, UserCircle } from 'lucide-react';
 
+// Agora `session` e `handleLogout` serão recebidos corretamente do App.jsx
 const Dashboard = ({ session, handleLogout }) => {
-  // CORREÇÃO: Usamos optional chaining (o "?") para acessar 'user_role' de forma segura.
-  // Se 'session' for nulo ou undefined, 'userRole' será undefined, evitando o erro.
+  // Esta linha agora funcionará corretamente
   const userRole = session?.user_role;
 
   return (
@@ -23,6 +23,7 @@ const Dashboard = ({ session, handleLogout }) => {
         <h1 className="text-xl md:text-2xl font-bold text-gray-800 text-center absolute left-1/2 -translate-x-1/2">
           Sistema de Gestão de Integração
         </h1>
+        {/* Esta linha agora funcionará corretamente */}
         <Button onClick={handleLogout} variant="ghost" size="sm">
           <LogOut className="w-4 h-4 mr-2" />
           Sair
@@ -39,7 +40,11 @@ const Dashboard = ({ session, handleLogout }) => {
           <ScheduleTab userRole={userRole} />
         </TabsContent>
         <TabsContent value="trainings" className="mt-4">
-          <TrainingsTab userRole={userRole} />
+          {/* CORREÇÃO APLICADA AQUI:
+           Passando a prop `session` que a TrainingsTab espera, 
+           contendo o user_role que já pegamos acima.
+          */}
+          <TrainingsTab session={{ user_role: userRole }} />
         </TabsContent>
         <TabsContent value="integrations" className="mt-4">
           {/* Este componente não usa userRole, mas é bom manter o padrão */}
