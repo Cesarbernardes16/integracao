@@ -197,7 +197,7 @@ const ScheduleTab = ({ userRole }) => {
     loadScheduleData();
   }, []);
 
-  // Listener de atualizações em tempo real (sem alterações)
+  // Listener de atualizações em tempo real
   useEffect(() => {
     const channel = supabase
       .channel('schedule-changes')
@@ -205,7 +205,8 @@ const ScheduleTab = ({ userRole }) => {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'schedules', filter: 'id=eq.1' },
         (payload) => {
-          console.log('Recebida atualização da agenda:', payload.new.schedule_data);
+          // A LINHA ABAIXO FOI REMOVIDA
+          // console.log('Recebida atualização da agenda:', payload.new.schedule_data); 
           if (payload.new.schedule_data) {
             const sanitized = Object.fromEntries(
               Object.entries(payload.new.schedule_data).map(([day, periods]) => [
