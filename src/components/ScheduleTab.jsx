@@ -3,39 +3,13 @@ import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { motion } from 'framer-motion';
 import { supabase } from '../supabaseClient';
-import { Calendar, Printer, Trash2, Eraser, Palette, Save, PlusCircle } from 'lucide-react';
+import { Calendar, Printer, Trash2, Eraser, Palette, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/components/ui/use-toast";
 
-// NOVO: Modelo base da agenda de integração
-const integrationTemplate = {
-  Monday: { 'Manhã': [], 'Tarde': [] },
-  Tuesday: { 'Manhã': [], 'Tarde': [] },
-  Wednesday: { 
-    'Manhã': [
-      { id: 'template-1', treinamento: 'PACOTE DE REMUNERAÇÃO, NORMAS, ASSINATURA DE CONTRATO E BENEFÍCIOS', tipo: 'Institucional', responsavel: 'Gente e Gestão / DP', duracao: 160, funcao: ['Todos'], horario: { inicio: '07:00', fim: '09:40' } },
-      { id: 'template-2', treinamento: '5S', tipo: 'Segurança', responsavel: 'Auditores', duracao: 40, funcao: ['Todos'], horario: { inicio: '09:40', fim: '10:20' } },
-      { id: 'template-3', treinamento: 'REUNIÃO MATINAL', tipo: 'Operacional', responsavel: 'Logística', duracao: 40, funcao: ['Todos'], horario: { inicio: '10:20', fim: '11:00' } }
-    ], 
-    'Tarde': [
-      { id: 'template-4', treinamento: 'NORMAS DE SEGURANÇA', tipo: 'Segurança', responsavel: 'Everton', duracao: 60, funcao: ['Todos'], horario: { inicio: '13:00', fim: '14:00' } },
-      { id: 'template-5', treinamento: 'RETIRADA DE EPI E UNIFORMES', tipo: 'Segurança', responsavel: 'Everton', duracao: 180, funcao: ['Todos'], horario: { inicio: '14:00', fim: '17:00' } },
-      { id: 'template-6', treinamento: 'BOAS VINDAS A GERÊNCIA', tipo: 'Institucional', responsavel: 'Gerentes', duracao: 180, funcao: ['Todos'], horario: { inicio: '14:00', fim: '17:00' } }
-    ] 
-  },
-  Thursday: { 
-    'Manhã': [
-      { id: 'template-7', treinamento: 'TEEM ROOM', tipo: 'Operacional', responsavel: 'Carlos', duracao: 30, funcao: ['Todos'], horario: { inicio: '07:00', fim: '07:30' } },
-      { id: 'template-8', treinamento: 'FLUXO INTERNO REVENDA / OCP/PTL', tipo: 'Operacional', responsavel: 'Luiz', duracao: 60, funcao: ['Todos'], horario: { inicio: '08:00', fim: '09:00' } },
-      { id: 'template-9', treinamento: 'PRESTAÇÃO DE CONTA FISICAS E FINANCEIRA', tipo: 'Financeiro', responsavel: 'José', duracao: 120, funcao: ['Todos'], horario: { inicio: '09:00', fim: '11:00' } }
-    ], 
-    'Tarde': [
-      // Este espaço será preenchido pelos treinamentos selecionados
-    ] 
-  },
-  Friday: { 'Manhã': [], 'Tarde': [] }
-};
+// CORREÇÃO: O a agenda 'integrationTemplate' foi REMOVIDO daqui
+// A lógica de geração foi movida para o IntegrationsTab.jsx
 
 
 // === Funções utilitárias (sem alterações) ===
@@ -47,7 +21,7 @@ const hslToHex = (h, s, l) => {
     const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
     return Math.round(255 * color).toString(16).padStart(2, '0');
   };
-  return `#${f(0)}${f(8)}${f(4)}`;
+  return `#${f(0)}$f(8)}$f(4)}`;
 };
 const getRandomPastelColor = () => {
   const h = Math.floor(Math.random() * 360);
@@ -165,14 +139,14 @@ const ScheduleTab = ({ userRole }) => {
   const [responsibleColors, setResponsibleColors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
-  // Carrega a agenda do Supabase ou gera uma nova se não houver
+  // Carrega a agenda do Supabase
   const loadScheduleData = async () => {
     const { data, error } = await supabase.from('schedules').select('schedule_data').eq('id', 1).single();
 
     if (error || !data || !data.schedule_data) {
-      // Não encontrou agenda salva, não faz nada. O usuário precisa clicar em gerar.
       setSchedule(null);
     } else {
+      // Limpa dados inválidos (ex: nulls na lista se houver)
       const sanitized = Object.fromEntries(
         Object.entries(data.schedule_data).map(([day, periods]) => [
           day,
@@ -205,8 +179,6 @@ const ScheduleTab = ({ userRole }) => {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'schedules', filter: 'id=eq.1' },
         (payload) => {
-          // A LINHA ABAIXO FOI REMOVIDA
-          // console.log('Recebida atualização da agenda:', payload.new.schedule_data); 
           if (payload.new.schedule_data) {
             const sanitized = Object.fromEntries(
               Object.entries(payload.new.schedule_data).map(([day, periods]) => [
@@ -221,7 +193,7 @@ const ScheduleTab = ({ userRole }) => {
             );
             setSchedule(sanitized);
           } else {
-             setSchedule(null); // Limpa a agenda se os dados forem nulos
+             setSchedule(null);
           }
         }
       )
@@ -232,34 +204,7 @@ const ScheduleTab = ({ userRole }) => {
     };
   }, []);
 
-  // NOVA LÓGICA: Gera a agenda com base no modelo
-  const generateNewSchedule = () => {
-    const trainingsForSchedule = JSON.parse(localStorage.getItem('trainingsForSchedule') || '[]');
-    
-    if (trainingsForSchedule.length === 0) {
-      toast({
-        title: "Nenhum treinamento selecionado",
-        description: "Vá para a aba 'Integrações da Semana' e selecione as funções.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // Cria uma cópia profunda do modelo para evitar mutações
-    const newSchedule = JSON.parse(JSON.stringify(integrationTemplate));
-
-    // Adiciona os treinamentos selecionados na Quinta-feira à tarde
-    trainingsForSchedule.forEach(training => {
-      newSchedule.Thursday['Tarde'].push({ ...training, horario: { inicio: '', fim: '' } });
-    });
-    
-    setSchedule(newSchedule);
-    saveSchedule(newSchedule); // Salva a nova agenda gerada no banco
-    toast({
-        title: "Agenda Gerada!",
-        description: "A agenda foi criada com base no modelo de integração.",
-    });
-  };
+  // CORREÇÃO: Função 'generateNewSchedule' foi REMOVIDA
 
   // Lógica de cores e responsáveis (sem alterações)
   const uniqueResponsibles = useMemo(() => {
@@ -294,7 +239,6 @@ const ScheduleTab = ({ userRole }) => {
   const saveSchedule = async (currentSchedule) => {
     if (userRole !== 'admin') return;
     setIsSaving(true);
-    // Se o schedule for nulo, salva null no banco
     const dataToSave = currentSchedule ? { schedule_data: currentSchedule, updated_at: new Date() } : { schedule_data: null, updated_at: new Date() };
     const { error } = await supabase
       .from('schedules')
@@ -315,7 +259,7 @@ const ScheduleTab = ({ userRole }) => {
       const newSchedule = prev ? JSON.parse(JSON.stringify(prev)) : null;
       if (newSchedule) {
         updater(newSchedule);
-        saveSchedule(newSchedule);
+        saveSchedule(newSchedule); // Salva automaticamente no Supabase
       }
       return newSchedule;
     });
@@ -334,7 +278,6 @@ const ScheduleTab = ({ userRole }) => {
 
   const moveTraining = (item, to) => updateSchedule(draft => {
     const sourceList = draft[item.from.day][item.from.period];
-    // Usa o ID para encontrar o item, seja ele do template ou do banco
     const idx = sourceList.findIndex(t => t && t.id === item.training.id);
     if (idx > -1) {
       const [moved] = sourceList.splice(idx, 1);
@@ -357,21 +300,18 @@ const ScheduleTab = ({ userRole }) => {
     if (userRole !== 'admin' || !window.confirm("Isso limpará toda a agenda. Tem certeza?")) return;
     setSchedule(null);
     await saveSchedule(null); // Salva null no banco
-    localStorage.removeItem('trainingsForSchedule'); // Limpa também o localStorage
     toast({ title: "Agenda Limpa" });
   };
   
   // RENDERIZAÇÃO
+  // CORREÇÃO: O estado de "agenda vazia" foi simplificado
   if (!schedule) {
     return (
       <div className="text-center py-20 no-print bg-white rounded-lg border">
         <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
         <h2 className="text-xl font-semibold">Nenhuma agenda ativa</h2>
-        <p className="text-gray-500 mt-2">Vá para "Integrações da Semana", selecione as funções e clique em "Usar na Agenda".</p>
-        <Button onClick={generateNewSchedule} className="mt-6">
-            <PlusCircle className="w-4 h-4 mr-2" />
-            Gerar Nova Agenda
-        </Button>
+        <p className="text-gray-500 mt-2">Vá para a aba "Integrações da Semana" para gerar uma nova agenda.</p>
+        {/* O botão "Gerar Nova Agenda" foi REMOVIDO */}
       </div>
     );
   }
