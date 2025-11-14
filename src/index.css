@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    /* ... (resto das suas variáveis CSS) ... */
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    /* ... (resto das suas variáveis CSS para o modo escuro) ... */
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ===== ADICIONE ESTE BLOCO NO FINAL DO ARQUIVO ===== */
+
+@layer base {
+  @page {
+    size: A4 landscape; /* Define a página como A4 em modo paisagem */
+    margin: 1cm;
+  }
+
+  @media print {
+    body {
+      -webkit-print-color-adjust: exact !important;
+      color-adjust: exact !important;
+      background-color: white !important;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* Esconde tudo que tiver a classe .no-print */
+    .no-print {
+      display: none !important;
+    }
+
+    /* Garante que a área da agenda ocupe o espaço necessário */
+    main {
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: 100% !important;
+    }
+    
+    #schedule-to-print {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+
+    /* Ajusta o grid para caber na página */
+    .grid {
+        gap: 0.5rem !important;
+    }
+    
+    /* Melhora a aparência das células e dos cards na impressão */
+    .p-2.rounded-lg.h-full {
+      border: 1px solid #eee;
+    }
+
+    .p-2.rounded-md.shadow-sm {
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+    }
+  }
+}
+/* Adicione este bloco no final do seu arquivo index.css */
+@layer utilities {
+  .wavy-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #3a79f0; /* Cor de fundo um pouco diferente para a onda */
+    opacity: 0.3;
+    clip-path: polygon(0 25%, 100% 0, 100% 75%, 0 100%);
+    animation: wave 10s infinite alternate ease-in-out;
+  }
+
+  @keyframes wave {
+    0% {
+      clip-path: polygon(0 25%, 100% 0, 100% 75%, 0 100%);
+    }
+    50% {
+      clip-path: polygon(0 0, 100% 25%, 100% 100%, 0 75%);
+    }
+    100% {
+      clip-path: polygon(0 25%, 100% 0, 100% 75%, 0 100%);
+    }
+  }
+}
